@@ -308,7 +308,7 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.badkamer_plafond
+      entity_id: light.badkamer_plafond_light
       brightness: 254
       hs_color:
       - 38.222
@@ -450,7 +450,7 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.bar
+      entity_id: light.bar_light
       brightness: 254
       hs_color:
       - 38.222
@@ -473,7 +473,7 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.eettafel
+      entity_id: light.eettafel_light
       brightness: 254
       hs_color:
       - 38.222
@@ -497,7 +497,7 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.keuken_kastjes
+      entity_id: light.keuken_kastjes_light
       brightness: 254
       hs_color:
       - 38.222
@@ -526,7 +526,7 @@
       - 52.941
     action: light.toggle
     target:
-      entity_id: light.keuken_plafond
+      entity_id: light.keuken_plafond_light
   mode: single
   max_exceeded: silent
 - id: '1733776950068'
@@ -545,7 +545,7 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.kleedkamer
+      entity_id: light.kleedkamer_light
       brightness: 254
       hs_color:
       - 38.222
@@ -554,22 +554,34 @@
   mode: single
   max_exceeded: silent
 - id: '1733776963050'
-  alias: Meterkast Deurbel
+  alias: Deurbel
   description: Laat de bel afgaan via de Google Speakers en stuur een melding naar
     iedereen die thuis is.
   triggers:
-  - trigger: state
-    entity_id:
-    - event.deurbel_ding
-    not_from: unavailable
-    not_to: unavailable
+  - type: occupied
+    device_id: 5b8a220a1d883f698b4b2129ae90ce37
+    entity_id: 6bfb354ed848c4d0d1e3c2ad315541f9
+    domain: binary_sensor
+    trigger: device
   conditions: []
   actions:
-  - data:
-      entity_id: media_player.woonkamer_mini
-      media_content_id: http://192.168.0.1:8123/local/deurbel.mp3
-      media_content_type: music
-    action: media_player.play_media
+  - parallel:
+    - alias: Send actionable notification
+      action: notify.mobile_app_nimbus_2000
+      data:
+        title: Deurbel
+        message: '{{trigger}}'
+        data:
+          push:
+            sound:
+              name: Alert_1stParty_Haptic.caf
+              critical: 1
+              volume: 1
+    - data:
+        entity_id: media_player.woonkamer_mini
+        media_content_id: https://homeassistant.perfors.dev/local/deurbel.mp3
+        media_content_type: music
+      action: media_player.play_media
   - delay:
       seconds: 10
   mode: single
@@ -654,7 +666,7 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.overloop
+      entity_id: light.overloop_light
       brightness: 254
       hs_color:
       - 38.222
@@ -910,12 +922,13 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.kantoor
       brightness: 254
       hs_color:
       - 38.222
       - 52.941
     action: light.toggle
+    target:
+      entity_id: light.kantoor_light
   mode: single
   max_exceeded: silent
 - id: '1733777054072'
@@ -1143,7 +1156,7 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.harvey_plafond
+      entity_id: light.harvey_plafond_light
       brightness: 254
       hs_color:
       - 38.222
@@ -1329,12 +1342,13 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.lily_plafond
       brightness: 254
       hs_color:
       - 38.222
       - 52.941
     action: light.toggle
+    target:
+      entity_id: light.lily_plafond_light
   mode: single
   max_exceeded: silent
 - id: '1733777175463'
@@ -1515,12 +1529,13 @@
   conditions: []
   actions:
   - data:
-      entity_id: light.olivia_plafond
       brightness: 254
       hs_color:
       - 38.222
       - 52.941
     action: light.toggle
+    target:
+      entity_id: light.olivia_plafond_light
   mode: single
   max_exceeded: silent
 - id: '1733777249293'
@@ -1642,27 +1657,3 @@
         - climate.harvey
       alias: Verwarming op Auto (volgens schema)
   mode: single
-- id: '1735727448720'
-  alias: Deurbel
-  description: Er wordt aangebeld
-  triggers:
-  - trigger: state
-    entity_id:
-    - event.deurbel_ding
-    not_from: unavailable
-    not_to: unavailable
-  conditions: []
-  actions:
-  - alias: Send actionable notification
-    action: notify.mobile_app_nimbus_2000
-    data:
-      title: Deurbel
-      message: Er is iemand bij de voordeur
-      data:
-        url: /lovelace/deurbel
-        push:
-          sound:
-            name: Alert_1stParty_Haptic.caf
-            critical: 1
-            volume: 1
-  mode: restart
