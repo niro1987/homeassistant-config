@@ -1,7 +1,8 @@
 ---
 esphome:
   name: ${devicename}
-  platform: ESP32
+
+esp32:
   board: esp32doit-devkit-v1
 
 binary_sensor:

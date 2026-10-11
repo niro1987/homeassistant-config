@@ -94,3 +94,17 @@ switches_reset:
   description: Reset the lights to the state of the switches.
   mode: single
   max_exceeded: silent
+ac_off_in_one_hour:
+  sequence:
+  - delay:
+      hours: 1
+      minutes: 0
+      seconds: 0
+      milliseconds: 0
+  - device_id: 9d9da233c99a5d83f65da8cfdf5dad71
+    domain: climate
+    entity_id: 74b63705748dd458c8c702de869ecbf5
+    type: set_hvac_mode
+    hvac_mode: 'off'
+  alias: AC Off in One Hour
+  description: ''

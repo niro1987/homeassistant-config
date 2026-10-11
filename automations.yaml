@@ -246,11 +246,11 @@
   description: Zet de afzuiging aan/uit op basis van het verschil in luchtvochtigheid
     tussen de badkamer en de rest van de verdieping.
   triggers:
-  - entity_id: sensor.badkamer_luchtvochtigheid_afwijking
+  - entity_id: sensor.badkamer_humidity_difference
     above: 20
     id: 'on'
     trigger: numeric_state
-  - entity_id: sensor.badkamer_luchtvochtigheid_afwijking
+  - entity_id: sensor.badkamer_humidity_difference
     below: 15
     id: 'off'
     trigger: numeric_state
@@ -321,11 +321,11 @@
   description: Zet de spiegelverwarming aan/uit op basis van het verschil in luchtvochtigheid
     tussen de badkamer en de rest van de verdieping.
   triggers:
-  - entity_id: sensor.badkamer_luchtvochtigheid_afwijking
+  - entity_id: sensor.badkamer_humidity_difference
     above: 20
     id: 'on'
     trigger: numeric_state
-  - entity_id: sensor.badkamer_luchtvochtigheid_afwijking
+  - entity_id: sensor.badkamer_humidity_difference
     below: 15
     id: 'off'
     trigger: numeric_state
@@ -362,15 +362,17 @@
       - condition: trigger
         id: 'off'
       sequence:
-      - target:
-          entity_id: light.achterdeur
-        action: light.turn_off
+      - action: light.turn_off
         data: {}
+        target:
+          entity_id: light.achterdeur_light
     default:
     - target:
-        entity_id: light.achterdeur
+        entity_id: light.achterdeur_light
       action: light.turn_on
-      data: {}
+      data:
+        transition: 60
+        brightness_pct: 50
   mode: single
 - id: '1733776695860'
   alias: Voordeur feller zetten als de deur open gaat
@@ -426,14 +428,16 @@
         id: 'off'
       sequence:
       - target:
-          entity_id: light.voordeur
+          entity_id: light.voordeur_light
         action: light.turn_off
         data: {}
     default:
     - target:
-        entity_id: light.voordeur
+        entity_id: light.voordeur_light
       action: light.turn_on
-      data: {}
+      data:
+        transition: 60
+        brightness_pct: 50
   mode: single
 - id: '1733776728832'
   alias: Bar Schakelaar
@@ -566,11 +570,11 @@
   conditions: []
   actions:
   - parallel:
-    - alias: Send actionable notification
+    - alias: Send notification
       action: notify.mobile_app_nimbus_2000
       data:
         title: Deurbel
-        message: '{{trigger}}'
+        message: Ding Dong!
         data:
           push:
             sound:
@@ -582,6 +586,7 @@
         media_content_id: https://homeassistant.perfors.dev/local/deurbel.mp3
         media_content_type: music
       action: media_player.play_media
+      alias: Play Sound
   - delay:
       seconds: 10
   mode: single
@@ -994,7 +999,7 @@
         value_template: '{{ trigger.event.data.command == "toggle" }}'
       sequence:
       - target:
-          entity_id: light.harvey
+          entity_id: light.harvey_plafond_light
         action: light.toggle
         data: {}
     - conditions:
@@ -1003,7 +1008,7 @@
           }}'
       sequence:
       - target:
-          entity_id: light.harvey
+          entity_id: light.harvey_plafond_light
         data:
           brightness: 254
           hs_color:
@@ -1015,7 +1020,7 @@
         value_template: '{{ trigger.event.data.command == "step_with_on_off" }}'
       sequence:
       - target:
-          entity_id: light.harvey
+          entity_id: light.harvey_plafond_light
         data:
           brightness_step_pct: 20
           transition: '{{ (var_speed / 1000)|float }}'
@@ -1028,7 +1033,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.harvey
+              entity_id: light.harvey_plafond_light
             data:
               brightness_step_pct: 10
               transition: '{{ (var_speed / 1000)|float }}'
@@ -1040,7 +1045,7 @@
         value_template: '{{ trigger.event.data.command == "step" }}'
       sequence:
       - target:
-          entity_id: light.harvey
+          entity_id: light.harvey_plafond_light
         data:
           brightness_step_pct: -20
           transition: '{{ (var_speed / 1000)|float }}'
@@ -1053,7 +1058,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.harvey
+              entity_id: light.harvey_plafond_light
             data:
               brightness_step_pct: -10
               transition: '{{ (var_speed / 1000)|float }}'
@@ -1067,7 +1072,7 @@
         value_template: '{{ trigger.event.data.args == [256,13,0] }}'
       sequence:
       - target:
-          entity_id: light.harvey
+          entity_id: light.harvey_plafond_light
         data:
           hs_color:
           - "{% if state_attr(var, \"hs_color\")[0] + 18 > 360 %}\n  {{ state_attr(var,
@@ -1086,7 +1091,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.harvey
+              entity_id: light.harvey_plafond_light
             data:
               hs_color:
               - "{% if state_attr(var, \"hs_color\")[0] + 18 > 360 %}\n  {{ state_attr(var,
@@ -1104,7 +1109,7 @@
         value_template: '{{ trigger.event.data.args == [257,13,0] }}'
       sequence:
       - target:
-          entity_id: light.harvey
+          entity_id: light.harvey_plafond_light
         data:
           hs_color:
           - '{{ state_attr(var, "hs_color")[0] }}'
@@ -1123,7 +1128,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.harvey
+              entity_id: light.harvey_plafond_light
             data:
               hs_color:
               - '{{ state_attr(var, "hs_color")[0] }}'
@@ -1138,7 +1143,7 @@
   mode: restart
   max_exceeded: silent
   variables:
-    var: light.harvey
+    var: light.harvey_plafond_light
     var_speed: 300
 - id: '1733777083660'
   alias: Slaapkamer Harvey Schakelaar
@@ -1180,7 +1185,7 @@
         value_template: '{{ trigger.event.data.command == "toggle" }}'
       sequence:
       - target:
-          entity_id: light.lily
+          entity_id: light.lily_plafond_light
         action: light.toggle
         data: {}
     - conditions:
@@ -1189,7 +1194,7 @@
           }}'
       sequence:
       - target:
-          entity_id: light.lily
+          entity_id: light.lily_plafond_light
         data:
           brightness: 254
           hs_color:
@@ -1201,7 +1206,7 @@
         value_template: '{{ trigger.event.data.command == "step_with_on_off" }}'
       sequence:
       - target:
-          entity_id: light.lily
+          entity_id: light.lily_plafond_light
         data:
           brightness_step_pct: 20
           transition: '{{ (var_speed / 1000)|float }}'
@@ -1214,7 +1219,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.lily
+              entity_id: light.lily_plafond_light
             data:
               brightness_step_pct: 10
               transition: '{{ (var_speed / 1000)|float }}'
@@ -1226,7 +1231,7 @@
         value_template: '{{ trigger.event.data.command == "step" }}'
       sequence:
       - target:
-          entity_id: light.lily
+          entity_id: light.lily_plafond_light
         data:
           brightness_step_pct: -20
           transition: '{{ (var_speed / 1000)|float }}'
@@ -1239,7 +1244,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.lily
+              entity_id: light.lily_plafond_light
             data:
               brightness_step_pct: -10
               transition: '{{ (var_speed / 1000)|float }}'
@@ -1253,7 +1258,7 @@
         value_template: '{{ trigger.event.data.args == [256,13,0] }}'
       sequence:
       - target:
-          entity_id: light.lily
+          entity_id: light.lily_plafond_light
         data:
           hs_color:
           - "{% if state_attr(var, \"hs_color\")[0] + 18 > 360 %}\n  {{ state_attr(var,
@@ -1272,7 +1277,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.lily
+              entity_id: light.lily_plafond_light
             data:
               hs_color:
               - "{% if state_attr(var, \"hs_color\")[0] + 18 > 360 %}\n  {{ state_attr(var,
@@ -1290,7 +1295,7 @@
         value_template: '{{ trigger.event.data.args == [257,13,0] }}'
       sequence:
       - target:
-          entity_id: light.lily
+          entity_id: light.lily_plafond_light
         data:
           hs_color:
           - '{{ state_attr(var, "hs_color")[0] }}'
@@ -1309,7 +1314,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.lily
+              entity_id: light.lily_plafond_light
             data:
               hs_color:
               - '{{ state_attr(var, "hs_color")[0] }}'
@@ -1324,7 +1329,7 @@
   mode: restart
   max_exceeded: silent
   variables:
-    var: light.lily
+    var: light.lily_plafond_light
     var_speed: 300
 - id: '1733777146578'
   alias: Slaapkamer Lily Schakelaar
@@ -1367,7 +1372,7 @@
         value_template: '{{ trigger.event.data.command == "toggle" }}'
       sequence:
       - target:
-          entity_id: light.olivia
+          entity_id: light.olivia_plafond_light
         action: light.toggle
         data: {}
     - conditions:
@@ -1376,7 +1381,7 @@
           }}'
       sequence:
       - target:
-          entity_id: light.olivia
+          entity_id: light.olivia_plafond_light
         data:
           brightness: 254
           hs_color:
@@ -1388,7 +1393,7 @@
         value_template: '{{ trigger.event.data.command == "step_with_on_off" }}'
       sequence:
       - target:
-          entity_id: light.olivia
+          entity_id: light.olivia_plafond_light
         data:
           brightness_step_pct: 20
           transition: '{{ (var_speed / 1000)|float }}'
@@ -1401,7 +1406,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.olivia
+              entity_id: light.olivia_plafond_light
             data:
               brightness_step_pct: 10
               transition: '{{ (var_speed / 1000)|float }}'
@@ -1413,7 +1418,7 @@
         value_template: '{{ trigger.event.data.command == "step" }}'
       sequence:
       - target:
-          entity_id: light.olivia
+          entity_id: light.olivia_plafond_light
         data:
           brightness_step_pct: -20
           transition: '{{ (var_speed / 1000)|float }}'
@@ -1426,7 +1431,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.olivia
+              entity_id: light.olivia_plafond_light
             data:
               brightness_step_pct: -10
               transition: '{{ (var_speed / 1000)|float }}'
@@ -1440,7 +1445,7 @@
         value_template: '{{ trigger.event.data.args == [256,13,0] }}'
       sequence:
       - target:
-          entity_id: light.olivia
+          entity_id: light.olivia_plafond_light
         data:
           hs_color:
           - "{% if state_attr(var, \"hs_color\")[0] + 18 > 360 %}\n  {{ state_attr(var,
@@ -1459,7 +1464,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.olivia
+              entity_id: light.olivia_plafond_light
             data:
               hs_color:
               - "{% if state_attr(var, \"hs_color\")[0] + 18 > 360 %}\n  {{ state_attr(var,
@@ -1477,7 +1482,7 @@
         value_template: '{{ trigger.event.data.args == [257,13,0] }}'
       sequence:
       - target:
-          entity_id: light.olivia
+          entity_id: light.olivia_plafond_light
         data:
           hs_color:
           - '{{ state_attr(var, "hs_color")[0] }}'
@@ -1496,7 +1501,7 @@
           while: []
           sequence:
           - target:
-              entity_id: light.olivia
+              entity_id: light.olivia_plafond_light
             data:
               hs_color:
               - '{{ state_attr(var, "hs_color")[0] }}'
@@ -1511,7 +1516,7 @@
   mode: restart
   max_exceeded: silent
   variables:
-    var: light.olivia
+    var: light.olivia_plafond_light
     var_speed: 300
 - id: '1733777200549'
   alias: Slaapkamer Olivia Schakelaar
@@ -1570,20 +1575,24 @@
   alias: Toilet Verlichting
   description: Zet de toilet verlichting aan/uit wanneer er beweging wordt gedetecteerd.
   triggers:
-  - entity_id: binary_sensor.toilet_motion
+  - entity_id: binary_sensor.toilet_beweging_motion
     from:
-    - 'on'
     - 'off'
     to:
-    - 'off'
     - 'on'
+    trigger: state
+  - entity_id: binary_sensor.toilet_beweging_motion
+    from:
+    - 'on'
+    to:
+    - 'off'
     trigger: state
   conditions: []
   actions:
   - choose:
     - conditions:
       - condition: state
-        entity_id: binary_sensor.toilet_motion
+        entity_id: binary_sensor.toilet_beweging_motion
         state: 'on'
       sequence:
       - data:
@@ -1656,4 +1665,26 @@
         - climate.olivia
         - climate.harvey
       alias: Verwarming op Auto (volgens schema)
+  mode: single
+- id: '1749895780848'
+  alias: Fix Spiegel
+  description: ''
+  triggers:
+  - trigger: time_pattern
+    seconds: '*'
+  conditions: []
+  actions:
+  - repeat:
+      sequence:
+      - action: light.toggle
+        metadata: {}
+        data: {}
+        target:
+          entity_id: light.badkamer_spiegel
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 0
+          milliseconds: 200
+      count: 500
   mode: single
