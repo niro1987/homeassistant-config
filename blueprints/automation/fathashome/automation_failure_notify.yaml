@@ -1,0 +1,117 @@
+blueprint:
+  name: Automation Failure Notification
+  description: 'Sends a notification whenever a specified automation encounters an
+    error. Supports any notify service (mobile app, persistent notification, etc.)
+    and lets you customise the message, include the automation name, and set a cooldown
+    to avoid notification spam.
+
+    '
+  domain: automation
+  input:
+    watched_automation:
+      name: Automation to Watch
+      description: The automation you want to monitor for failures.
+      selector:
+        entity:
+          domain:
+          - automation
+          multiple: false
+          reorder: false
+    notify_service:
+      name: Notification Service
+      description: 'The notify service to call (e.g. notify.mobile_app_my_phone or
+        notify.persistent_notification).
+
+        '
+      default: notify.persistent_notification
+      selector:
+        text:
+          multiline: false
+          multiple: false
+    notification_title:
+      name: Notification Title
+      description: Title of the notification message.
+      default: ⚠️ Automation Failed
+      selector:
+        text:
+          multiline: false
+          multiple: false
+    notification_message:
+      name: Notification Message
+      description: "Body of the notification. You may use the following template variables:\n
+        \ {{ automation_name }}  – friendly name of the failed automation\n  {{ automation_id
+        }}    – entity_id of the failed automation\n  {{ triggered_at }}     – timestamp
+        when the failure was detected\n"
+      default: 'The automation "{{ automation_name }}" encountered an error and could
+        not complete successfully.
+
+        Entity: {{ automation_id }} Time:   {{ triggered_at }}
+
+        '
+      selector:
+        text:
+          multiline: true
+          multiple: false
+    cooldown_minutes:
+      name: Cooldown (minutes)
+      description: 'Minimum number of minutes between repeated notifications for the
+        same automation. Prevents spam if the automation fires (and fails) repeatedly.
+
+        '
+      default: 5
+      selector:
+        number:
+          min: 0.0
+          max: 1440.0
+          unit_of_measurement: minutes
+          step: 1.0
+          mode: slider
+    additional_data:
+      name: Additional Notification Data (optional)
+      description: "Extra key/value pairs passed to the notify service as `data:`
+        (YAML). Useful for setting notification priority, channel, tag, icon, etc.
+        Leave blank if not needed.\nExample:\n  priority: high\n  tag: automation_failure\n"
+      default: ''
+      selector:
+        text:
+          multiline: true
+          multiple: false
+  source_url: https://github.com/fathashome/ha_automation_failure_notify/blob/main/automation_failure_notify.yaml
+trigger:
+- platform: state
+  entity_id: !input watched_automation
+  attribute: last_triggered
+- platform: event
+  event_type: automation_triggered
+  event_data:
+    entity_id: !input watched_automation
+variables:
+  _watched: !input watched_automation
+  _cooldown: !input cooldown_minutes
+  automation_id: '{{ _watched }}'
+  automation_name: '{{ state_attr(_watched, ''friendly_name'') | default(_watched)
+    }}'
+  triggered_at: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+  _last_run_state: '{{ states(_watched) }}'
+action:
+- delay:
+    seconds: 2
+- variables:
+    current_state: '{{ states(_watched) }}'
+- condition: template
+  value_template: '{% set traces = state_attr(_watched, ''last_triggered'') %} {%
+    set domain, obj_id = _watched.split(''.'') %} true
+
+    '
+- condition: template
+  value_template: "{% set last = this.attributes.last_triggered %} {% if last is none
+    %}\n  true\n{% else %}\n  {{ (now() - last | as_datetime).total_seconds() / 60
+    > _cooldown }}\n{% endif %}\n"
+- service: !input notify_service
+  data:
+    title: !input notification_title
+    message: !input notification_message
+    data: "{% set raw = (additional_data | default('')) | trim %} {% if raw != ''
+      %}\n  {{ raw | from_yaml }}\n{% else %}\n  {}\n{% endif %}\n"
+mode: single
+max_exceeded: silent
