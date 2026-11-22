@@ -126,35 +126,6 @@
       action: switch.turn_off
   mode: single
   max_exceeded: silent
-- id: '1733776683437'
-  alias: Buitenverlichting Achterdeur
-  description: Zet het licht bij de achterdeur aan/uit op basis van de zon.
-  triggers:
-  - event: sunrise
-    id: 'off'
-    trigger: sun
-  - event: sunset
-    id: 'on'
-    trigger: sun
-  conditions: []
-  actions:
-  - choose:
-    - conditions:
-      - condition: trigger
-        id: 'off'
-      sequence:
-      - action: light.turn_off
-        data: {}
-        target:
-          entity_id: light.achterdeur_light
-    default:
-    - target:
-        entity_id: light.achterdeur_light
-      action: light.turn_on
-      data:
-        transition: 60
-        brightness_pct: 50
-  mode: single
 - id: '1733776695860'
   alias: Voordeur feller zetten als de deur open gaat
   description: Zet het licht bij de voordeur feller als de deur open gaat.
@@ -216,16 +187,23 @@
         id: 'off'
       sequence:
       - target:
-          entity_id: light.voordeur_light
+          entity_id:
+          - light.voordeur_light
+          - light.achterdeur_light
+          - light.barbecue
         action: light.turn_off
-        data: {}
+        data:
+          transition: 240
     default:
     - target:
-        entity_id: light.voordeur_light
+        entity_id:
+        - light.voordeur_light
+        - light.achterdeur_light
+        - light.barbecue
       action: light.turn_on
       data:
-        transition: 60
-        brightness_pct: 50
+        transition: 240
+        brightness_pct: 24
   mode: single
 - id: '1733776728832'
   alias: Bar Schakelaar
@@ -351,11 +329,12 @@
   description: Laat de bel afgaan via de Google Speakers en stuur een melding naar
     iedereen die thuis is.
   triggers:
-  - type: occupied
-    device_id: 5b8a220a1d883f698b4b2129ae90ce37
-    entity_id: 6bfb354ed848c4d0d1e3c2ad315541f9
-    domain: binary_sensor
-    trigger: device
+  - trigger: event.received
+    target:
+      entity_id: event.deurbel_ding
+    options:
+      event_type:
+      - ring
   conditions: []
   actions:
   - parallel:
@@ -371,11 +350,16 @@
               critical: 1
               volume: 1
     - data:
-        entity_id: media_player.woonkamer_mini
-        media_content_id: https://homeassistant.perfors.dev/local/deurbel.mp3
-        media_content_type: music
+        media:
+          media_content_id: https://homeassistant.perfors.dev/local/deurbel.mp3
+          media_content_type: music
+          metadata: {}
       action: media_player.play_media
       alias: Play Sound
+      target:
+        entity_id:
+        - media_player.nesthub4abf
+        - media_player.slaapkamer
   - delay:
       seconds: 10
   mode: single
@@ -1452,14 +1436,19 @@
       behavior: each
       for:
         hours: 0
-        minutes: 1
-        seconds: 10
+        minutes: 2
+        seconds: 0
       threshold:
         type: below
         value:
           active_choice: number
           unit_of_measurement: W
           number: -500
+  - trigger: state
+    entity_id:
+    - binary_sensor.wasmachine_remote_control
+    to:
+    - 'on'
   conditions:
   - condition: state
     entity_id: binary_sensor.wasmachine_remote_control
@@ -1483,6 +1472,11 @@
   alias: Auto Start Droger
   description: Automatically start the Droger when power production exceeds usage
   triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.droger_remote_control
+    to:
+    - 'on'
   - trigger: power.crossed_threshold
     target:
       entity_id: sensor.p1_meter_power
@@ -1598,111 +1592,97 @@
       entity_id: fan.afzuiging
     data: {}
   mode: single
-- id: '1795044086195'
-  alias: Change Battery
-  description: ''
-  triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.nord_pool_cheapest_hours_today_isnow
-    to:
-    - 'on'
-  conditions: []
-  actions:
-  - action: select.select_option
-    metadata: {}
-    target:
-      entity_id: select.p1_meter_battery_group_charging_strategy
-    data:
-      option: to_full
-  mode: single
 - id: '1795045460336'
   alias: Quooker On Off
   description: ''
   triggers:
-  - trigger: time
-    at: 00:00:00
+  - at: 00:00:00
     id: generated-06PV
-  - trigger: time
-    at: 06:00:00
+    trigger: time
+  - at: 06:00:00
+    trigger: time
+  - options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 0
+      zone: zone.home
+    target:
+      entity_id: person.niels
+    trigger: zone.left
   conditions: []
   actions:
-  - if:
+  - else:
+    - action: switch.turn_off
+      data: {}
+      metadata: {}
+      target:
+        entity_id: switch.tz3210_w0qqde0g_ts011f_4
+    if:
     - condition: trigger
       id:
       - generated-06PV
     then:
-    - action: switch.turn_off
-      metadata: {}
-      target:
-        entity_id: switch.tz3210_w0qqde0g_ts011f_4
-      data: {}
-    else:
     - action: switch.turn_on
+      data: {}
       metadata: {}
       target:
         entity_id: switch.tz3210_w0qqde0g_ts011f_4
-      data: {}
   mode: single
 - id: '1795045575751'
   alias: Televisie On Off
   description: ''
   triggers:
-  - trigger: time
-    at: 00:00:00
-  - trigger: time
-    at: 01:00:00
-  - trigger: time
-    at: 02:00:00
-  - trigger: time
-    at: 06:00:00
+  - at: 00:00:00
+    trigger: time
+  - at: 01:00:00
+    trigger: time
+  - at: 02:00:00
+    trigger: time
+  - at: 06:00:00
     id: generated-IWB1
-  conditions: []
+    trigger: time
+  - options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 0
+      zone: zone.home
+    target:
+      entity_id: person.niels
+    trigger: zone.left
+  - id: generated-8euu
+    options:
+      behavior: each
+      for: 00:00:00
+      zone: zone.home
+    target:
+      entity_id: person.niels
+    trigger: zone.entered
+  conditions:
+  - below: 50
+    condition: numeric_state
+    entity_id: sensor.tz3210_w0qqde0g_ts011f_power_3
   actions:
-  - if:
+  - else:
+    - action: switch.turn_off
+      data: {}
+      metadata: {}
+      target:
+        entity_id: switch.tz3210_w0qqde0g_ts011f_3
+    if:
     - condition: trigger
       id:
       - generated-IWB1
+      - generated-8euu
     then:
     - action: switch.turn_on
+      data: {}
       metadata: {}
       target:
         entity_id: switch.tz3210_w0qqde0g_ts011f_3
-      data: {}
-    else:
-    - action: switch.turn_off
-      metadata: {}
-      target:
-        entity_id: switch.tz3210_w0qqde0g_ts011f_3
-      data: {}
-  mode: single
-- id: '1795045743860'
-  alias: Afzuiging On Off
-  description: ''
-  triggers:
-  - trigger: time
-    at: 00:00:00
-    id: generated-XyI0
-  - trigger: time
-    at: 06:00:00
-  conditions: []
-  actions:
-  - if:
-    - condition: trigger
-      id:
-      - generated-XyI0
-    then:
-    - action: switch.turn_off
-      metadata: {}
-      target:
-        entity_id: switch.sonoff_smart_plug_2
-      data: {}
-    else:
-    - action: switch.turn_on
-      metadata: {}
-      target:
-        entity_id: switch.sonoff_smart_plug_2
-      data: {}
   mode: single
 - id: '1795046214122'
   alias: Werkplek On Off
@@ -1720,10 +1700,6 @@
   conditions:
   - condition: or
     conditions:
-    - condition: state
-      entity_id: sensor.smart_plug_2_power
-      state:
-      - unavailable
     - condition: numeric_state
       entity_id: sensor.smart_plug_2_power
       below: 50
@@ -1749,48 +1725,154 @@
   alias: Ring Motion Snapshot
   description: ''
   triggers:
+  - trigger: occupancy.detected
+    target:
+      entity_id: binary_sensor.voordeur_ding
+    options:
+      behavior: each
+      for: 00:00:00
   - trigger: motion.detected
     target:
-      entity_id: binary_sensor.deurbel_motion
+      entity_id: binary_sensor.voordeur_motion
     options:
       for: 00:00:00
+  - trigger: event.received
+    target:
+      entity_id: event.deurbel_ding
+    options:
+      event_type:
+      - ring
+  - trigger: event.received
+    target:
+      entity_id: event.deurbel_motion
+    options:
+      event_type:
+      - motion
   conditions: []
   actions:
-  - parallel:
-    - repeat:
-        while:
-        - condition: motion.is_detected
-          target:
-            entity_id: binary_sensor.voordeur_motion
-          options:
-            for: 00:00:00
-        - condition: template
-          value_template: '{{ repeat.index <= 30 }}'
-        sequence:
-        - action: button.press
-          metadata: {}
-          target:
-            entity_id: button.voordeur_take_snapshot
-          data: {}
-        - action: camera.snapshot
-          metadata: {}
-          data:
-            filename: /config/www/deurbel/{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg
-          target:
-            entity_id: camera.voordeur_snapshot
-        - delay:
-            hours: 0
-            minutes: 0
-            seconds: 3
-            milliseconds: 0
-    - action: camera.play_stream
-      metadata: {}
-      target:
-        entity_id: camera.voordeur_snapshot
-      data:
-        format: hls
-        media_player: media_player.nesthub4abf
+  - repeat:
+      count: 10
+      sequence:
+      - action: button.press
+        metadata: {}
+        target:
+          entity_id: button.voordeur_take_snapshot
+        data: {}
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 1
+          milliseconds: 0
+      - action: camera.snapshot
+        metadata: {}
+        data:
+          filename: /config/www/deurbel/{{ now().strftime('%Y%m') }}/{{ now().strftime('%Y%m%d-%H%M%S')
+            }}.jpg
+        target:
+          entity_id: camera.voordeur_snapshot
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 4
+          milliseconds: 0
   - action: shell_command.delete_ring_snapshots
     metadata: {}
     data: {}
+  mode: single
+- id: '1795275490726'
+  alias: Lock Front Door When Leaving Home
+  description: Locks Voordeur (lock.voordeur_door_lock) when person.niels leaves zone.home,
+    waiting up to 2 minutes for binary_sensor.voordeur to close (off) first.
+  triggers:
+  - entity_id: person.niels
+    event: leave
+    trigger: zone
+    zone: zone.home
+  actions:
+  - continue_on_error: false
+    note: Wait up to 2 minutes if the front door is still open when Niels leaves
+    timeout:
+      minutes: 2
+    wait_for_trigger:
+    - entity_id: binary_sensor.voordeur
+      to: 'off'
+      trigger: state
+  - if:
+    - condition: state
+      entity_id: binary_sensor.voordeur
+      state: 'off'
+    then:
+    - action: lock.lock
+      note: Lock Voordeur once closed
+      target:
+        entity_id: lock.voordeur_door_lock
+  mode: queued
+- id: '1795304921839'
+  alias: Kerstverlichting On/Off
+  description: Turn the Christmas Lights On at Sunset and Off at 02:00
+  triggers:
+  - trigger: sun.sunset
+    options:
+      offset:
+        days: 0
+        hours: 0
+        minutes: 0
+        seconds: 0
+    id: generated-8LFP
+  - trigger: time
+    at: 02:00:00
+    id: generated-Pc1h
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - generated-8LFP
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        target:
+          entity_id: switch.meterkast_smartplug_kerstverlichting
+        data: {}
+    - conditions:
+      - condition: trigger
+        id:
+        - generated-Pc1h
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        target:
+          entity_id: switch.meterkast_smartplug_kerstverlichting
+        data: {}
+  mode: single
+- id: '1795343033720'
+  alias: Change Battery (Solar Forecast Check)
+  description: Charges the battery group to full during Nord Pool cheapest hours when
+    it is astronomical night (sun.is_night) or when the remaining solar forecast for
+    today is below the battery group's required energy for a full charge.
+  triggers:
+  - entity_id:
+    - binary_sensor.nord_pool_cheapest_hours_isnow
+    to:
+    - 'on'
+    trigger: state
+  conditions:
+  - condition: or
+    conditions:
+    - condition: sun.is_night
+      options: {}
+  - condition: not
+    conditions:
+    - above: sensor.plug_in_battery_group_required_energy
+      condition: numeric_state
+      entity_id: sensor.solar_forcast_remaining_today
+      value_template: '{{ float(state.state) * 1.5 }}'
+  actions:
+  - action: select.select_option
+    data:
+      option: to_full
+    metadata: {}
+    target:
+      entity_id: select.p1_meter_battery_group_charging_strategy
   mode: single
