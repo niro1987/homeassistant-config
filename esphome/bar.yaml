@@ -13,5 +13,7 @@ binary_sensor:
     name: 'Bar Switch'
     pin:
       number: GPIO4
-      mode: INPUT_PULLUP
+      mode:
+        input: true
+        pullup: true
       inverted: true

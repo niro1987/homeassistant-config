@@ -74,7 +74,7 @@
   mode: single
   max_exceeded: silent
 - id: '1733776653408'
-  alias: Badkamer Schakelaar
+  alias: Badkamer Plafond Schakelaar
   description: Zet het licht in de badkamer aan/uit wanneer de schakelaar wordt geschakeld.
   triggers:
   - entity_id: binary_sensor.badkamer_plafond_switch
@@ -736,17 +736,23 @@
             before: '10:00'
             after: '21:00'
           sequence:
-          - entity_id: light.bed
+          - action: select.select_option
+            metadata: {}
+            target:
+              entity_id: select.wled_slaapkamer_colour_palette
             data:
-              brightness: 50
-              hs_color:
-              - 38.222
-              - 52.941
+              option: Default
+          - data:
+              brightness_pct: 10
+              effect: Solid
+              color_temp_kelvin: 2000
             action: light.turn_on
+            target:
+              entity_id: light.ledstrip
         default:
         - entity_id: light.slaapkamer
           data:
-            brightness: 254
+            brightness_pct: 100
             hs_color:
             - 38.222
             - 52.941
@@ -1427,122 +1433,172 @@
   mode: single
 - id: '1794568542012'
   alias: Auto Start Wasmachine
-  description: Automatically start the Wasmachine when power production exceeds usage
+  description: Start de wasmachine automatisch bij voldoende zonne-energie/teruglevering
+    (P1 < -500W) of 's nachts tijdens de goedkoopste Nord Pool uren.
   triggers:
-  - trigger: power.crossed_threshold
-    target:
-      entity_id: sensor.p1_meter_power
+  - entity_id:
+    - binary_sensor.wasmachine_remote_control
+    id: remote_control_on
+    to:
+    - 'on'
+    trigger: state
+  - id: solar_surplus
     options:
       behavior: each
       for:
         hours: 0
-        minutes: 2
+        minutes: 5
         seconds: 0
       threshold:
         type: below
         value:
           active_choice: number
-          unit_of_measurement: W
           number: -500
-  - trigger: state
-    entity_id:
-    - binary_sensor.wasmachine_remote_control
+          unit_of_measurement: W
+    target:
+      entity_id: sensor.p1_meter_power
+    trigger: power.crossed_threshold
+  - entity_id:
+    - binary_sensor.nord_pool_cheapest_hours_isnow
+    id: cheapest_hours_start
     to:
     - 'on'
+    trigger: state
   conditions:
   - condition: state
     entity_id: binary_sensor.wasmachine_remote_control
     state:
     - 'on'
-  - condition: not
+  - condition: state
+    entity_id: sensor.wasmachine_washer_job_state
+    state:
+    - none
+  - condition: or
     conditions:
-    - condition: state
-      entity_id: select.wasmachine
-      state:
-      - run
+    - below: -500
+      condition: numeric_state
+      entity_id: sensor.p1_meter_power
+    - condition: and
+      conditions:
+      - condition: sun.is_night
+        options: {}
+      - condition: state
+        entity_id: binary_sensor.nord_pool_cheapest_hours_isnow
+        state:
+        - 'on'
   actions:
   - action: select.select_option
+    data:
+      option: run
     metadata: {}
     target:
       entity_id: select.wasmachine
-    data:
-      option: run
   mode: single
 - id: '1794569371561'
   alias: Auto Start Droger
-  description: Automatically start the Droger when power production exceeds usage
+  description: Start de droger automatisch bij voldoende zonne-energie/teruglevering
+    (P1 < -500W) of tijdens de goedkoopste Nord Pool uren.
   triggers:
-  - trigger: state
-    entity_id:
+  - entity_id:
     - binary_sensor.droger_remote_control
+    id: remote_control_on
     to:
     - 'on'
-  - trigger: power.crossed_threshold
-    target:
-      entity_id: sensor.p1_meter_power
+    trigger: state
+  - id: solar_surplus
     options:
       behavior: each
       for:
         hours: 0
-        minutes: 1
+        minutes: 5
         seconds: 0
       threshold:
         type: below
         value:
           active_choice: number
-          unit_of_measurement: W
           number: -500
+          unit_of_measurement: W
+    target:
+      entity_id: sensor.p1_meter_power
+    trigger: power.crossed_threshold
+  - entity_id:
+    - binary_sensor.nord_pool_cheapest_hours_isnow
+    id: cheapest_hours_start
+    to:
+    - 'on'
+    trigger: state
   conditions:
   - condition: state
     entity_id: binary_sensor.droger_remote_control
     state:
     - 'on'
-  - condition: not
+  - condition: state
+    entity_id: sensor.droger_dryer_job_state
+    state:
+    - none
+  - condition: or
     conditions:
-    - condition: state
-      entity_id: select.droger
-      state:
-      - run
+    - condition: numeric_state
+      entity_id: sensor.p1_meter_power
+      below: -500
+    - condition: and
+      conditions:
+      - condition: sun.is_night
+        options: {}
+      - condition: state
+        entity_id: binary_sensor.nord_pool_cheapest_hours_isnow
+        state:
+        - 'on'
   actions:
   - action: select.select_option
+    data:
+      option: run
     metadata: {}
     target:
       entity_id: select.droger
-    data:
-      option: run
   mode: single
 - id: '1794582267950'
   alias: Airco Support
   description: Automatically set the HC to Heating when the Tado is also Heating
   triggers:
-  - trigger: state
-    entity_id: sensor.heating
+  - trigger: numeric_state
+    entity_id:
+    - sensor.heating
+    above: 50
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+  - trigger: numeric_state
+    entity_id:
+    - sensor.heating
+    below: 50
   conditions: []
   actions:
   - if:
     - condition: numeric_state
       entity_id: sensor.heating
-      above: 0
+      above: 50
     then:
     - action: climate.set_temperature
       metadata: {}
       target:
         entity_id: climate.airco
       data:
-        temperature: 22
+        temperature: 25
         hvac_mode: heat
     - action: climate.set_swing_horizontal_mode
       metadata: {}
       target:
         entity_id: climate.airco
       data:
-        swing_horizontal_mode: center_center
+        swing_horizontal_mode: 3d_auto
     - action: climate.set_swing_mode
       metadata: {}
       target:
         entity_id: climate.airco
       data:
-        swing_mode: lowest
+        swing_mode: 3d_auto
     else:
     - action: climate.turn_off
       metadata: {}
@@ -1560,8 +1616,8 @@
     options:
       behavior: each
       for:
-        hours: 2
-        minutes: 0
+        hours: 0
+        minutes: 30
         seconds: 0
   conditions: []
   actions:
@@ -1596,21 +1652,28 @@
   alias: Quooker On Off
   description: ''
   triggers:
-  - at: 00:00:00
-    id: generated-06PV
+  - at: 07:30:00
     trigger: time
-  - at: 06:00:00
-    trigger: time
-  - options:
-      behavior: each
+    id: generated-ogOP
+    weekday:
+    - mon
+    - tue
+  - trigger: time
+    at: 05:30:00
+    weekday:
+    - wed
+    - thu
+    - fri
+    id: generated-vEfx
+  - trigger: zone.occupancy_cleared
+    options:
       for:
         hours: 0
-        minutes: 0
+        minutes: 10
         seconds: 0
       zone: zone.home
-    target:
-      entity_id: person.niels
-    trigger: zone.left
+  - trigger: time
+    at: 00:00:00
   conditions: []
   actions:
   - else:
@@ -1622,7 +1685,8 @@
     if:
     - condition: trigger
       id:
-      - generated-06PV
+      - generated-ogOP
+      - generated-vEfx
     then:
     - action: switch.turn_on
       data: {}
@@ -1631,58 +1695,25 @@
         entity_id: switch.tz3210_w0qqde0g_ts011f_4
   mode: single
 - id: '1795045575751'
-  alias: Televisie On Off
-  description: ''
+  alias: Televisie Off
+  description: Turn off the Television Smartplug when the power usage drops below
+    50 watts for 10 minutes
   triggers:
-  - at: 00:00:00
-    trigger: time
-  - at: 01:00:00
-    trigger: time
-  - at: 02:00:00
-    trigger: time
-  - at: 06:00:00
-    id: generated-IWB1
-    trigger: time
-  - options:
-      behavior: each
-      for:
-        hours: 0
-        minutes: 0
-        seconds: 0
-      zone: zone.home
-    target:
-      entity_id: person.niels
-    trigger: zone.left
-  - id: generated-8euu
-    options:
-      behavior: each
-      for: 00:00:00
-      zone: zone.home
-    target:
-      entity_id: person.niels
-    trigger: zone.entered
-  conditions:
-  - below: 50
-    condition: numeric_state
-    entity_id: sensor.tz3210_w0qqde0g_ts011f_power_3
+  - trigger: numeric_state
+    entity_id:
+    - sensor.tz3210_w0qqde0g_ts011f_power_3
+    below: 50
+    for:
+      hours: 0
+      minutes: 10
+      seconds: 0
+  conditions: []
   actions:
-  - else:
-    - action: switch.turn_off
-      data: {}
-      metadata: {}
-      target:
-        entity_id: switch.tz3210_w0qqde0g_ts011f_3
-    if:
-    - condition: trigger
-      id:
-      - generated-IWB1
-      - generated-8euu
-    then:
-    - action: switch.turn_on
-      data: {}
-      metadata: {}
-      target:
-        entity_id: switch.tz3210_w0qqde0g_ts011f_3
+  - action: switch.turn_off
+    data: {}
+    metadata: {}
+    target:
+      entity_id: switch.tz3210_w0qqde0g_ts011f_3
   mode: single
 - id: '1795046214122'
   alias: Werkplek On Off
@@ -1818,17 +1849,17 @@
         hours: 0
         minutes: 0
         seconds: 0
-    id: generated-8LFP
+    id: generated-NAfh
   - trigger: time
-    at: 02:00:00
-    id: generated-Pc1h
+    at: 00:00:00
+    id: generated-a9fW
   conditions: []
   actions:
   - choose:
     - conditions:
       - condition: trigger
         id:
-        - generated-8LFP
+        - generated-NAfh
       sequence:
       - action: switch.turn_on
         metadata: {}
@@ -1838,7 +1869,7 @@
     - conditions:
       - condition: trigger
         id:
-        - generated-Pc1h
+        - generated-a9fW
       sequence:
       - action: switch.turn_off
         metadata: {}
@@ -1860,14 +1891,13 @@
   conditions:
   - condition: or
     conditions:
-    - condition: sun.is_night
-      options: {}
-  - condition: not
-    conditions:
-    - above: sensor.plug_in_battery_group_required_energy
-      condition: numeric_state
+    - condition: numeric_state
       entity_id: sensor.solar_forcast_remaining_today
       value_template: '{{ float(state.state) * 1.5 }}'
+      below: sensor.plug_in_battery_group_required_energy
+      alias: Solar Forecast for today is below the battery group's required energy
+    - condition: sun.is_night
+      options: {}
   actions:
   - action: select.select_option
     data:
@@ -1876,3 +1906,23 @@
     target:
       entity_id: select.p1_meter_battery_group_charging_strategy
   mode: single
+- id: '1795800529914'
+  alias: Badkamer Spiegel Schakelaar
+  description: Zet het licht in de badkamer aan/uit wanneer de schakelaar wordt geschakeld.
+  triggers:
+  - entity_id: binary_sensor.badkamer_spiegel_switch
+    from:
+    - 'on'
+    - 'off'
+    to:
+    - 'off'
+    - 'on'
+    trigger: state
+  conditions: []
+  actions:
+  - action: light.toggle
+    metadata: {}
+    target:
+      entity_id: light.badkamer_spiegel
+  mode: single
+  max_exceeded: silent

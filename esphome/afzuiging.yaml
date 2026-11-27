@@ -11,7 +11,7 @@ output:
   - platform: esp8266_pwm
     id: pwm_output
     pin: D1
-    frequency: 50 Hz
+    frequency: 1kHz
 
 fan:
   - platform: speed

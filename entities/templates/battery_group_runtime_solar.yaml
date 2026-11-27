@@ -1,0 +1,43 @@
+---
+#
+# Estimated solar energy production (kWh) during the battery group's remaining runtime.
+#
+triggers:
+  - trigger: state
+    entity_id: sensor.plug_in_battery_group_state_of_charge
+actions:
+  - variables:
+      runtime_h: "{{ states('sensor.battery_group_estimated_remaining_runtime') | int(0) }}"
+      window_start: "{{ now().replace(minute=0, second=0, microsecond=0) }}"
+      window_end: "{{ now().replace(minute=0, second=0, microsecond=0) + timedelta(hours=runtime_h) }}"
+  - action: forecast_solar.get_forecast
+    data:
+      config_entry: 01JKG77C2DES9DMS4E9K4Q4P0X
+      start: "{{ as_datetime(window_start).isoformat() }}"
+      end: "{{ as_datetime(window_end).isoformat() }}"
+      resolution: hourly
+    response_variable: forecast_front
+  - action: forecast_solar.get_forecast
+    data:
+      config_entry: 01JKG78JC6ZTK8R0SEKPY4GEER
+      start: "{{ as_datetime(window_start).isoformat() }}"
+      end: "{{ as_datetime(window_end).isoformat() }}"
+      resolution: hourly
+    response_variable: forecast_back
+sensor:
+  - unique_id: template_sensor_battery_group_runtime_solar_production
+    name: Battery Group Runtime Solar Production
+    device_class: energy
+    state_class: total
+    unit_of_measurement: kWh
+    state: >
+      {% set h = states('sensor.battery_group_estimated_remaining_runtime') | int(0) %}
+      {% if h <= 0 %}
+        0.0
+      {% else %}
+        {% set front_wh = (forecast_front.get('wh_period', {}) | dictsort | map(attribute=1) | map('float', 0) | sum) if forecast_front is defined and forecast_front is mapping else 0 %}
+        {% set back_wh = (forecast_back.get('wh_period', {}) | dictsort | map(attribute=1) | map('float', 0) | sum) if forecast_back is defined and forecast_back is mapping else 0 %}
+        {{ ((front_wh + back_wh) / 1000) | round(3) }}
+      {% endif %}
+    availability: >
+      {{ has_value('sensor.battery_group_estimated_remaining_runtime') and has_value('sensor.plug_in_battery_group_state_of_charge') }}

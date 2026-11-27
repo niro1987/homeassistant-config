@@ -29,13 +29,13 @@ binary_sensor:
         (
           (
             agenda['calendar.kinderen'].events
-            | selectattr('summary', 'match', "^papa$", ignorecase=true)
+            | selectattr('summary', 'search', "papa", ignorecase=true)
             | list
           )
           +
           (
             agenda['calendar.kinderen'].events
-            | selectattr('summary', 'match', '^mama$', ignorecase=true)
+            | selectattr('summary', 'search', 'mama', ignorecase=true)
             | list
           )
         )

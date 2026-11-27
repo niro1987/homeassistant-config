@@ -13,9 +13,10 @@ binary_sensor:
     name: 'Tafel Switch'
     pin:
       number: GPIO4
-      mode: INPUT_PULLUP
+      mode:
+        input: true
+        pullup: true
       inverted: true
-
   - platform: gpio
     id: binary_2
     name: 'Woonkamer Switch'

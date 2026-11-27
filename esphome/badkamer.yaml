@@ -22,23 +22,30 @@ binary_sensor:
     name: 'Badkamer Plafond Switch'
     pin:
       number: GPIO16
-      mode: INPUT_PULLDOWN
+      mode:
+        input: true
+        pulldown: true
+    filters:
+      - invert:
   - platform: gpio
     id: 'binary_2'
     name: 'Badkamer Spiegel Switch'
     pin:
       number: GPIO17
-      mode: INPUT_PULLDOWN
-    on_state:
-      then:
-        - light.toggle: light_2
+      mode:
+        input: true
+        pulldown: true
+    filters:
+      - invert:
+    # on_state:
+    #   then:
+    #     - light.toggle: light_2
 
 light:
   - platform: binary
     name: 'Badkamer Spiegel'
     output: 'output_2'
     id: 'light_2'
-
 switch:
   - platform: output
     name: 'Badkamer Spiegelverwarming'
